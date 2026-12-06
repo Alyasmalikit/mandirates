@@ -1,7 +1,7 @@
 (function(){
 var $=function(i){return document.getElementById(i)},E=MR.el,NOW=Date.now(),kind='sell',LIMIT=3,CFG=window.MR_CONFIG||{},LIVE=!!(CFG.supabaseUrl&&CFG.supabaseKey),L=[],loadErr='';
 function getSess(){try{var s=JSON.parse(localStorage.getItem('mr-sess')||'null');return MRL.sessionOk(s,Date.now())?s:null}catch(e){return null}}
-var MODE=(CFG.authMode==='phone')?'phone':'email',sess=getSess();
+var sub=false,MODE=(CFG.authMode==='phone')?'phone':'email',sess=getSess();
 var emailOk=function(x){return/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x)&&x.length<=80};
 function api(path,o,tok){o=o||{};var h={apikey:CFG.supabaseKey,'Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;else if(String(CFG.supabaseKey).indexOf('sb_')!==0)h.Authorization='Bearer '+CFG.supabaseKey;if(o.prefer)h.Prefer=o.prefer;
 return fetch(CFG.supabaseUrl+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&(j.msg||j.message||j.error_description||j.hint))||'Something went wrong. Please try again.');return j})})}
@@ -34,8 +34,9 @@ function refresh(){fill('fc','crop');fill('fs','state');show()}
 $('f').addEventListener('submit',function(ev){ev.preventDefault();var l={id:Date.now(),kind:kind,crop:$('c').value.trim(),qty:+$('q').value,price:+$('p').value,state:$('s').value.trim(),district:$('d').value.trim(),phone:(LIVE&&MODE==='phone')?(sess&&sess.phone)||'':$('ph').value.trim(),note:$('n').value.trim(),consent:$('cs').checked,ver:0,at:Date.now()},er=MRL.validate(l);
 if(LIVE&&!sess)er=['Please sign in first.'].concat(MODE==='phone'?er.filter(function(x){return x.indexOf('mobile')<0}):er);
 if(er.length){$('er').textContent=er.join(' ');return}
+if(sub)return;
 if(!LIVE){delete l.consent;L.unshift(l);mine.unshift(l);MR.sv('mr-list',mine.slice(0,50));$('f').reset();$('er').textContent='';tab(1);refresh();return}
-(MODE==='email'?api('/rest/v1/profiles?on_conflict=id',{method:'POST',body:{id:sess.user,email:sess.email,phone:l.phone},prefer:'resolution=merge-duplicates,return=minimal'},sess.token):Promise.resolve()).then(function(){return api('/rest/v1/listings',{method:'POST',body:MRL.toApi(l,sess.user),prefer:'return=minimal'},sess.token)}).then(function(){return load()}).then(function(){$('f').reset();$('er').textContent='';tab(1);refresh()}).catch(function(e){$('er').textContent=e.message})});
+sub=true;$('f').querySelector('button[type=submit]').disabled=true;(MODE==='email'?api('/rest/v1/profiles?on_conflict=id',{method:'POST',body:{id:sess.user,email:sess.email,phone:l.phone},prefer:'resolution=merge-duplicates,return=minimal'},sess.token):Promise.resolve()).then(function(){return api('/rest/v1/listings',{method:'POST',body:MRL.toApi(l,sess.user),prefer:'return=minimal'},sess.token)}).then(function(){return load()}).then(function(){sub=false;$('f').querySelector('button[type=submit]').disabled=false;$('f').reset();$('er').textContent='';tab(1);refresh()}).catch(function(e){sub=false;$('f').querySelector('button[type=submit]').disabled=false;$('er').textContent=e.message})});
 // ---- sign-in (only when a database is configured) ----
 function setSess(s){sess=s;try{localStorage.setItem('mr-sess',JSON.stringify(s))}catch(e){}authUi()}
 function authUi(){if(!LIVE)return;$('au').textContent=sess?(MODE==='phone'?'Signed in as +91 '+sess.phone:'Signed in as '+sess.email):'';$('auth').hidden=false;$('a1').hidden=!!sess;$('ah').hidden=!!sess;$('ahint').hidden=!!sess;$('so').hidden=!sess;if(sess)$('a2').hidden=true}
