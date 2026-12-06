@@ -1,5 +1,7 @@
 (function(){
 var h=document.documentElement;
+if(location.hash.indexOf('access_token=')>-1&&location.pathname!=='/marketplace/'){location.replace('/marketplace/'+location.hash)}
+if(location.hash.indexOf('error_description=')>-1&&location.hash.indexOf('error=')>-1&&location.pathname!=='/marketplace/'){location.replace('/marketplace/'+location.hash)}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 var th=ls('mr-theme'),md=ls('mr-mode');if(th)h.dataset.theme=th;if(md)h.dataset.mode=md;
 var ip=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ip=e;var b=document.getElementById('install');if(b)b.hidden=false});
